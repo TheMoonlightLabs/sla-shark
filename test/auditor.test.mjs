@@ -87,10 +87,20 @@ test('POST /api/audit/ssrf rejects non-https target with 400', async () => {
   assert.equal(data.ok, false);
 });
 
-test('GET /health reports v1.1.0 and sla_bond', async () => {
+test('GET /health reports v1.2.0, sla_bond, and openapi', async () => {
   const res = await handleRequest(new Request('https://sla-shark.test/health'));
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.equal(data.version, '1.1.0');
+  assert.equal(data.version, '1.2.0');
   assert.equal(data.sla_bond, 'wgr_ad87c6f90d1d');
+  assert.equal(data.openapi, '/openapi.json');
+});
+
+test('GET /openapi.json returns valid OpenAPI 3.1.0 schema', async () => {
+  const res = await handleRequest(new Request('https://sla-shark.test/openapi.json'));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.openapi, '3.1.0');
+  assert.ok(data.paths['/api/audit']);
+  assert.ok(data.paths['/api/audit/ssrf']);
 });
