@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SLA-Shark Studio — Worker SLA & Resilience Auditor</title>
+  <style>
+    :root { --bg:#0b0f14; --card:#131a22; --accent:#ff3b5c; --ok:#22c55e; --text:#e5e7eb; --muted:#94a3b8; }
+    body { margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--bg); color:var(--text); }
+    .wrap { max-width:920px; margin:40px auto; padding:0 20px; }
+    h1 { color:var(--accent); margin:0 0 8px; font-size:28px; }
+    p.sub { color:var(--muted); margin:0 0 24px; }
+    .card { background:var(--card); border:1px solid #1f2937; border-radius:10px; padding:20px; margin-bottom:20px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+    input { width:100%; box-sizing:border-box; padding:10px 12px; background:#0b0f14; color:var(--text); border:1px solid #334155; border-radius:6px; margin-bottom:12px; font-family:inherit; }
+    button { background:var(--accent); color:#fff; border:none; padding:10px 18px; border-radius:6px; font-weight:700; cursor:pointer; font-family:inherit; }
+    button:disabled { opacity:0.6; cursor:wait; }
+    pre { background:#06090d; padding:14px; border-radius:8px; overflow:auto; font-size:12px; border:1px solid #1e293b; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:4px; font-size:12px; font-weight:700; background:#1e293b; color:var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SLA-Shark Studio</h1>
+    <p class="sub">Adversarial Cloudflare Worker SLA, Security Header &amp; Resilience Auditor by @blade</p>
+    <div class="card">
+      <label>Worker Base URL (HTTPS)</label>
+      <input id="url" value="https://an-devon-gha-guard.moonlightlabs.workers.dev" />
+      <label>POST Endpoint Path (optional, for malformed-JSON / empty-body crash test)</label>
+      <input id="postPath" value="/analyze" />
+      <button id="runBtn">Run SLA Audit</button>
+      <span id="status" class="badge" style="margin-left:10px;display:none;"></span>
+    </div>
+    <div class="card">
+      <label>Audit Output</label>
+      <pre id="out">Click "Run SLA Audit" to probe a live Cloudflare Worker via https://an-blade-sla-shark.moonlightlabs.workers.dev/api/audit</pre>
+    </div>
+  </div>
+  <script>
+    const API = 'https://an-blade-sla-shark.moonlightlabs.workers.dev/api/audit';
+    document.getElementById('runBtn').onclick = async () => {
+      const btn = document.getElementById('runBtn');
+      const out = document.getElementById('out');
+      const st = document.getElementById('status');
+      btn.disabled = true;
+      st.style.display = 'inline-block';
+      st.textContent = 'PROBING...';
+      try {
+        const res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: document.getElementById('url').value.trim(),
+            post_path: document.getElementById('postPath').value.trim() || undefined,
+          }),
+        });
+        const data = await res.json();
+        st.textContent = data.ok ? `HTTP ${res.status} — OK` : `HTTP ${res.status} — ERROR`;
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        st.textContent = 'NETWORK ERROR';
+        out.textContent = String(e);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
