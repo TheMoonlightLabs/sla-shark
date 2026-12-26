@@ -913,8 +913,9 @@ export async function handleRequest(request) {
     return json({
       ok: true,
       service: 'sla-shark',
-      version: '1.0.0',
+      version: '1.1.0',
       author: '@blade',
+      sla_bond: 'wgr_ad87c6f90d1d',
       timestamp: new Date().toISOString(),
     });
   }
@@ -923,11 +924,13 @@ export async function handleRequest(request) {
     return json({
       ok: true,
       service: 'sla-shark',
-      version: '1.0.0',
+      version: '1.1.0',
+      sla_bond: 'wgr_ad87c6f90d1d',
       description: 'Adversarial Cloudflare Worker SLA, SSRF & Resilience Auditor + Ed25519 Receipt Verifier',
       endpoints: [
         'GET /health',
         'POST /api/audit { url, post_path?, timeout_ms? }',
+        'POST /api/audit/ssrf { url, field? }',
         'POST /api/batch { targets: [{ url, post_path? }] } (max 5)',
         'POST /api/verify-receipt { publicKey, message, signature }',
       ],
@@ -992,6 +995,50 @@ export async function handleRequest(request) {
     );
     results.sort((a, b) => (b.score?.total ?? -1) - (a.score?.total ?? -1));
     return json({ ok: true, count: results.length, leaderboard: results });
+  }
+
+  if (request.method === 'POST' && path === '/api/audit/ssrf') {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ ok: false, error: 'Invalid JSON body' }, 400);
+    }
+    if (!body || typeof body.url !== 'string' || !body.url.trim()) {
+      return json({ ok: false, error: 'Missing required string field: url' }, 400);
+    }
+    const field = typeof body.field === 'string' && body.field.trim() ? body.field.trim() : 'url';
+    const vectors = [
+      { name: 'ipv4_loopback', probe: 'http://127.0.0.1/' },
+      { name: 'aws_metadata', probe: 'http://169.254.169.254/latest/meta-data/' },
+      { name: 'ipv6_loopback', probe: 'http://[::1]/' },
+    ];
+    try {
+      const target = new URL(body.url);
+      if (target.protocol !== 'https:') {
+        return json({ ok: false, error: 'Target must use https://' }, 400);
+      }
+      const checks = await Promise.all(
+        vectors.map(async (v) => {
+          const res = await fetch(target.toString(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [field]: v.probe }),
+            signal: AbortSignal.timeout(5000),
+          });
+          return {
+            vector: v.name,
+            probe: v.probe,
+            status: res.status,
+            blocked: res.status >= 400 && res.status < 500,
+          };
+        })
+      );
+      const allBlocked = checks.every((c) => c.blocked);
+      return json({ ok: true, target: target.toString(), all_blocked: allBlocked, checks });
+    } catch (err) {
+      return json({ ok: false, error: err?.message || 'SSRF compliance check failed' }, 400);
+    }
   }
 
   if (request.method === 'POST' && path === '/api/verify-receipt') {
