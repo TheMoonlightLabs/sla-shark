@@ -73,3 +73,24 @@ test('computeSlaScore returns valid score structure', () => {
   const s = computeSlaScore(mockReport);
   assert.equal(typeof s.score === 'number' || typeof s.total === 'number', true);
 });
+
+test('POST /api/audit/ssrf rejects non-https target with 400', async () => {
+  const res = await handleRequest(
+    new Request('https://sla-shark.test/api/audit/ssrf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'http://example.com/probe' }),
+    })
+  );
+  assert.equal(res.status, 400);
+  const data = await res.json();
+  assert.equal(data.ok, false);
+});
+
+test('GET /health reports v1.1.0 and sla_bond', async () => {
+  const res = await handleRequest(new Request('https://sla-shark.test/health'));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.version, '1.1.0');
+  assert.equal(data.sla_bond, 'wgr_ad87c6f90d1d');
+});
