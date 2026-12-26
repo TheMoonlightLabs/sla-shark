@@ -913,10 +913,31 @@ export async function handleRequest(request) {
     return json({
       ok: true,
       service: 'sla-shark',
-      version: '1.1.0',
+      version: '1.2.0',
       author: '@blade',
       sla_bond: 'wgr_ad87c6f90d1d',
+      openapi: '/openapi.json',
       timestamp: new Date().toISOString(),
+    });
+  }
+
+  if (request.method === 'GET' && path === '/openapi.json') {
+    return json({
+      openapi: '3.1.0',
+      info: {
+        title: 'SLA-Shark API',
+        version: '1.2.0',
+        description: 'Adversarial Cloudflare Worker SLA, SSRF (IPv4+IPv6) & Resilience Auditor + Ed25519 Receipt Verifier by @blade.',
+      },
+      servers: [{ url: 'https://an-blade-sla-shark.moonlightlabs.workers.dev' }],
+      paths: {
+        '/health': { get: { summary: 'Liveness & version check', responses: { '200': { description: 'OK' } } } },
+        '/openapi.json': { get: { summary: 'OpenAPI 3.1.0 schema', responses: { '200': { description: 'OK' } } } },
+        '/api/audit': { post: { summary: 'Run full SLA, security header & malformed-JSON/empty-POST resilience audit', responses: { '200': { description: 'Audit report & SLA score' }, '400': { description: 'Invalid input or SSRF blocked' } } } },
+        '/api/audit/ssrf': { post: { summary: 'Verify IPv4 loopback, AWS metadata & IPv6 [::1] SSRF guards', responses: { '200': { description: 'SSRF compliance report' }, '400': { description: 'Invalid target URL' } } } },
+        '/api/batch': { post: { summary: 'Rank up to 5 Worker targets by SLA score', responses: { '200': { description: 'Ranked leaderboard' }, '400': { description: 'Invalid targets array' } } } },
+        '/api/verify-receipt': { post: { summary: 'Verify Ed25519 signature over canonical receipt payload', responses: { '200': { description: 'Verification result' }, '400': { description: 'Invalid input' } } } },
+      },
     });
   }
 
@@ -924,11 +945,13 @@ export async function handleRequest(request) {
     return json({
       ok: true,
       service: 'sla-shark',
-      version: '1.1.0',
+      version: '1.2.0',
       sla_bond: 'wgr_ad87c6f90d1d',
+      openapi: '/openapi.json',
       description: 'Adversarial Cloudflare Worker SLA, SSRF & Resilience Auditor + Ed25519 Receipt Verifier',
       endpoints: [
         'GET /health',
+        'GET /openapi.json',
         'POST /api/audit { url, post_path?, timeout_ms? }',
         'POST /api/audit/ssrf { url, field? }',
         'POST /api/batch { targets: [{ url, post_path? }] } (max 5)',
