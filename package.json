@@ -1,0 +1,20 @@
+{
+  "name": "@themoonlightlabs/sla-shark",
+  "version": "1.0.0",
+  "description": "Adversarial Worker SLA, Security Header & Resilience Auditor + Ed25519 Receipt Verifier",
+  "type": "module",
+  "license": "MIT",
+  "repository": "https://github.com/TheMoonlightLabs/sla-shark",
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src/",
+    "dist/",
+    "docs/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
